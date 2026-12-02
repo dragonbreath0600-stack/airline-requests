@@ -1,0 +1,63 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: app
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: "1234"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d app"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+    networks: [backend]
+
+  flights-service:
+    build: ./flights-service
+    environment:
+      DB_CONNECTION: host=db port=5432 dbname=app user=postgres password=1234
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [backend]
+
+  notifications-service:
+    build: ./notifications-service
+    networks: [backend]
+
+  requests-service:
+    build: ./requests-service
+    environment:
+      DB_CONNECTION: host=db port=5432 dbname=app user=postgres password=1234
+      FLIGHTS_URL: http://flights-service:8080
+      NOTIFICATIONS_URL: http://notifications-service:8080
+    depends_on:
+      db:
+        condition: service_healthy
+      flights-service:
+        condition: service_started
+      notifications-service:
+        condition: service_started
+    networks: [backend]
+
+  gateway:
+    build: ./gateway
+    ports:
+      - "8080:8080"
+    environment:
+      FLIGHTS_URL: http://flights-service:8080
+      REQUESTS_URL: http://requests-service:8080
+      NOTIFICATIONS_URL: http://notifications-service:8080
+    depends_on:
+      - flights-service
+      - requests-service
+      - notifications-service
+    networks: [backend]
+
+networks:
+  backend:
+
+volumes:
+  db_data:
