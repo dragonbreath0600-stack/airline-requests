@@ -18,7 +18,7 @@ ROUTES = {
 @app.api_route("/{path:path}", methods=["GET", "POST", "PATCH", "PUT", "DELETE"])
 @app.get("/")
 def root():
-    return {"project": "airline-requests", "version": "1.0"}
+    return {"project": "airline-requests", "version": "1.1"}
 async def proxy(path: str, request: Request):
     base = ROUTES.get(path.split("/")[0])
     if not base:
